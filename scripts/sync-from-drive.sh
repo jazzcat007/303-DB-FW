@@ -166,13 +166,29 @@ if [[ "$IF_CHANGED" == 1 && "$FULL" == 0 && -f "$FP_FILE" ]]; then
 fi
 printf '%s\n' "$FINGERPRINT" > "$FP_FILE"
 
+missing_in_cache() {
+  python3 - "$MANIFEST" "$SYNC_DIR" <<'PY'
+import json, pathlib, sys
+manifest, cache = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+print("\n".join(e["path"] for e in json.loads(manifest.read_text())
+                if not (cache / e["path"]).is_file()))
+PY
+}
+
 echo ">> downloading into $SYNC_DIR (resume/skip via --continue) …"
 # --continue makes gdown skip files it believes are already complete and
 # resume interrupted ones. --full drops it so everything is re-fetched.
 DL_ARGS=( --folder --no-cookies --retries 3 -O "$SYNC_DIR" )
 [[ "$FULL" == 1 ]] || DL_ARGS+=( --continue )
-"$GDOWN" "${DL_ARGS[@]}" "$DRIVE_URL" 2>&1 | \
-  grep -viE '^\s*(Retrieving|To: |https://drive.google.com)' | tail -30 || true
+# Drive throttles anonymous downloads and gdown can stop partway through a big
+# folder, so retry a few passes; --continue skips what already arrived.
+for attempt in 1 2 3; do
+  "$GDOWN" "${DL_ARGS[@]}" "$DRIVE_URL" 2>&1 | \
+    grep -viE '^\s*(Retrieving|To: |https://drive.google.com)' | tail -30 || true
+  [[ -z "$(missing_in_cache)" ]] && break
+  [[ "$attempt" == 3 ]] || { echo ">> some files missing; retrying (pass $((attempt + 1))/3)"; sleep 20; }
+  [[ " ${DL_ARGS[*]} " == *" --continue "* ]] || DL_ARGS+=( --continue )
+done
 
 echo ">> copying into working tree"
 # -a: preserve modes/times. --checksum: compare bytes so unchanged files keep
@@ -184,21 +200,23 @@ rsync -a --checksum --itemize-changes \
 # A failed download must not masquerade as "no changes". Every remote path must
 # exist in the cache before we trust the rsync result.
 echo ">> verifying download completeness"
-MISSING_DL="$(python3 - "$MANIFEST" "$SYNC_DIR" <<'PY'
-import json, pathlib, sys
-manifest, cache = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-missing = [e["path"] for e in json.loads(manifest.read_text())
-           if not (cache / e["path"]).is_file()]
-print("\n".join(missing))
-PY
-)"
+MISSING_DL="$(missing_in_cache)"
 if [[ -n "$MISSING_DL" ]]; then
+  # Files .gitignore excludes (WAV banks, SD-card data) are never committed, so
+  # failing to fetch them must not block the sync; anything else must be complete.
+  IGNORED_DL="$(printf '%s\n' "$MISSING_DL" | git -C "$ROOT" check-ignore --stdin || true)"
+  MISSING_DL="$(comm -23 <(printf '%s\n' "$MISSING_DL" | sort) <(printf '%s\n' "$IGNORED_DL" | sort))"
+  if [[ -n "$IGNORED_DL" ]]; then
+    echo "!! warning: $(printf '%s\n' "$IGNORED_DL" | grep -c .) git-ignored remote file(s) not downloaded (not committed anyway)" >&2
+  fi
+fi
+if [[ -n "${MISSING_DL//[$'\n ']/}" ]]; then
   echo "!! download incomplete — these remote files are not in the cache:" >&2
   printf '%s\n' "$MISSING_DL" | head -20 >&2
   echo "!! not committing a partial sync (re-run to resume with --continue)" >&2
   exit 1
 fi
-echo "   all remote files present in cache"
+echo "   all committable remote files present in cache"
 
 echo ">> tree vs Drive"
 report_tree_diff
