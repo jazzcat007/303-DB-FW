@@ -12,12 +12,12 @@ Make a card:
 
 What is here:
   Drumboy_Pro_Fw_LB_1_03_nor.bin   Launch Boy 1.03 (the only Drumboy_Pro_Fw file allowed in the root)
-  FIRMWARE/StudioBoy_4_98_lboy.bin Studio Boy 4.98 for Launch Boy
+  FIRMWARE/StudioBoy_5_06_lboy.bin Studio Boy 5.06 for Launch Boy
   FIRMWARE/TechnoBoy_9_93_lboy.bin Techno Boy 9.93 for Launch Boy (not yet tried on the box)
   FIRMWARE/GranularBoy_0_08_lboy.bin Granular Boy 0.08 for Launch Boy (not yet tried on the box)
-  FIRMWARE/AmbientBoy_0_05_lboy.bin Ambient Boy 0.05 for Launch Boy (not yet tried on the box)
+  FIRMWARE/AmbientBoy_0_06_lboy.bin Ambient Boy 0.06 for Launch Boy (not yet tried on the box)
   FIRMWARE/BerlinBoy_0_13_lboy.bin  Berlin Boy 0.13 for Launch Boy
-  FIRMWARE/AphexBoy_0_02_lboy.bin   Aphex Boy 0.02 for Launch Boy (not yet tried on the box)
+  FIRMWARE/AphexBoy_0_03_lboy.bin   Aphex Boy 0.03 for Launch Boy (not yet tried on the box)
   FIRMWARE/LAUNCH_BOY_LICENSE.md   Launch Boy's licence (PolyForm Noncommercial 1.0.0)
   Groovebox/                       Studio Boy's kits, samples and 31 demo pattern slots
   GranularBoy/Samples/             Granular Boy's 36 demo samples
@@ -30,4 +30,4 @@ What is here:
   LICENSE.txt                      Studio Boy's freeware licence
 
 Going back to one firmware: put a normal Drumboy_Pro_Fw_..._nor.bin (or Studio Boy's
-Drumboy_Pro_Fw_04_98.bin) alone in the root and power on.
+Drumboy_Pro_Fw_05_06.bin) alone in the root and power on.
